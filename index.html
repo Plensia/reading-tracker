@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; img-src 'self' blob:; object-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com https://cdnjs.cloudflare.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06363f">
+<title>My Reading</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;1,7..72,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="dhow" viewBox="0 0 200 190">
+    <path d="M92 150 104 14l5 1-9 135z" fill="#5a2c17"/>
+    <path d="M40 132C62 84 92 36 128 4c14 44 22 88 18 126-34-10-70-9-106 2z" fill="#fffaf0"/>
+    <path d="M128 4c14 44 22 88 18 126-10-3-20-5-30-6 12-40 16-80 12-120z" fill="#f1cfae"/>
+    <path d="M14 140c50 12 110 12 174-6-8 26-24 42-46 46H58c-22-4-36-18-44-40z" fill="#8c4524"/>
+    <path d="M20 154c52 12 108 11 160-4-9 17-21 27-38 30H58c-18-4-30-12-38-26z" fill="#5a2c17"/>
+    <path d="M14 140c50 12 110 12 174-6l-2 7c-62 17-120 17-170 6z" fill="#ffc145"/>
+  </symbol>
+  <symbol id="palm" viewBox="0 0 200 260">
+    <path d="M92 260c2-62 6-112 22-158l9 4c-12 46-13 94-9 154z" fill="#4a2a1a"/>
+    <g fill="#0c5b4c"><path d="M118 104C92 60 50 52 14 78c38-6 70 4 104 26z"/><path d="M118 104c-8-52 14-84 56-92-28 24-42 52-56 92z"/><path d="M118 104c-44-10-76 10-88 54 26-30 54-44 88-54z"/></g>
+    <g fill="#12806a"><path d="M118 104c30-34 62-36 82-8-30-8-54-6-82 8z"/><path d="M118 104c36 0 60 22 64 60-20-28-38-46-64-60z"/><path d="M118 104C104 58 76 28 40 28c36 18 58 42 78 76z"/></g>
+    <circle cx="112" cy="110" r="8" fill="#5a2c17"/><circle cx="125" cy="112" r="8" fill="#7a4022"/>
+  </symbol>
+</svg>
+
+<div class="hero sky">
+  <header>
+    <h1>My Reading</h1>
+    <button id="syncStatus" type="button">Sync is off</button>
+  </header>
+  <div class="sun" aria-hidden="true"></div>
+  <section id="current" class="current" aria-label="Current book"></section>
+  <div class="sea" aria-hidden="true">
+    <div class="island"><svg class="p1"><use href="#palm"/></svg><svg class="p2"><use href="#palm"/></svg><i></i></div>
+    <svg class="wave w1" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+    <div class="lane"><svg id="boat" class="boat"><use href="#dhow"/></svg></div>
+    <svg class="wave w2" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+    <svg class="wave w3" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+  </div>
+</div>
+
+<main>
+  <section class="band rhythm" aria-labelledby="weekTitle">
+    <div class="figures">
+      <h2 id="weekTitle"></h2>
+      <p id="weekText"></p>
+    </div>
+    <ol id="week"></ol>
+  </section>
+
+  <section class="band lines" aria-labelledby="lineTitle">
+    <h2 id="lineTitle">Lines you kept</h2>
+    <blockquote id="line"></blockquote>
+    <p id="lineFrom"></p>
+    <div class="row"><button id="another" type="button">Show another</button><button id="dropLine" class="link" type="button">Remove this line</button></div>
+  </section>
+
+  <section class="band queue" aria-labelledby="nextTitle">
+    <div class="split"><h2 id="nextTitle">What's next</h2><button id="addOpen" type="button">Add a book</button></div>
+    <ul id="next"></ul>
+  </section>
+
+  <section class="shelf" aria-labelledby="shelfTitle">
+    <div class="band"><h2 id="shelfTitle"></h2></div>
+    <ul id="done"></ul>
+    <div class="plank"></div>
+  </section>
+</main>
+
+<footer class="band"><button id="settingsOpen" type="button">Settings and sync</button></footer>
+<p id="message" role="status"></p>
+
+<dialog id="reading" class="sky" aria-label="Reading session">
+  <div class="dusk" id="dusk"></div>
+  <div class="sun" id="setting"></div>
+  <div class="clock">
+    <p id="readTitle"></p>
+    <strong id="clock" role="timer"></strong>
+    <p id="readText"></p>
+    <button id="stop" type="button">I'm done reading</button>
+    <button id="hide" class="link" type="button">Hide, keep the time running</button>
+  </div>
+  <div class="sea" aria-hidden="true">
+    <svg class="wave w1" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+    <div class="lane"><svg id="readBoat" class="boat"><use href="#dhow"/></svg></div>
+    <svg class="wave w2" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+    <svg class="wave w3" viewBox="0 0 2400 200" preserveAspectRatio="none"><path/></svg>
+  </div>
+</dialog>
+
+<dialog id="log" class="sheet" aria-labelledby="logTitle">
+  <form id="logForm">
+    <h2 id="logTitle">Where did you stop?</h2>
+    <label class="big">Page <input id="logPage" name="page" type="number" inputmode="numeric" min="0" required></label>
+    <label>Minutes you read (optional) <input id="logMinutes" name="minutes" type="number" inputmode="numeric" min="0" max="1440"></label>
+    <label>A line worth keeping (optional) <textarea id="logNote" name="note" rows="3" maxlength="1000"></textarea></label>
+    <div class="row"><button type="submit">Save</button><button type="button" class="link" data-close>Cancel</button></div>
+  </form>
+  <div id="result" hidden>
+    <strong id="resultBig"></strong>
+    <p id="resultText"></p>
+    <button type="button" data-close>Lovely</button>
+  </div>
+</dialog>
+
+<dialog id="add" class="sheet" aria-labelledby="addTitle">
+  <form id="addForm">
+    <h2 id="addTitle">Add a book</h2>
+    <label>Title <input id="addName" name="title" required maxlength="200" autocomplete="off"></label>
+    <label>Author <input id="addAuthor" name="author" maxlength="200" autocomplete="off"></label>
+    <div class="row"><button type="submit">Add book</button><button type="button" class="link" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-labelledby="setTitle">
+  <h2 id="setTitle">Settings and sync</h2>
+  <form id="goalForm">
+    <label>Pages per day <input id="goal" name="goal" type="number" min="1" max="1000" inputmode="numeric" required></label>
+    <button type="submit">Save goal</button>
+  </form>
+  <div id="syncOff">
+    <h3>Use it on all your devices</h3>
+    <ol>
+      <li>On GitHub, <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">create a fine-grained token</a>.</li>
+      <li>Under account permissions, set <b>Gists</b> to <b>Read and write</b>. Leave everything else alone.</li>
+      <li>Paste it below. Do this once on each device.</li>
+    </ol>
+    <form id="syncForm">
+      <label>GitHub token <input id="token" name="token" type="password" required autocomplete="off"></label>
+      <button type="submit">Turn on sync</button>
+    </form>
+    <p>The token is saved in this browser and sent only to GitHub. Skip this on a computer other people use.</p>
+  </div>
+  <div id="syncOn" hidden>
+    <p>Sync is on for this device.</p>
+    <button id="disconnect" type="button">Turn off sync on this device</button>
+  </div>
+  <button type="button" class="link" data-close>Close</button>
+</dialog>
+
+<input id="bookFile" type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" aria-label="Book file" hidden>
+
+<section id="reader" class="sky" aria-label="Book reader" hidden>
+  <div class="dusk" id="rDusk"></div>
+  <div class="rtop"><button id="rBack" type="button">Back</button><p id="rTitle"></p><span id="rClock"></span><button id="rDone" type="button">Done</button></div>
+  <div id="rScroll" tabindex="0" aria-label="Page"><article id="rPage"></article></div>
+  <button id="rKeep" type="button" hidden>Keep this line</button>
+  <div class="rbar">
+    <div class="rmove"><button id="rPrev" type="button">Previous</button><input id="rSlide" type="range" min="1" value="1" aria-label="Go to page"><button id="rNext" type="button">Next</button></div>
+    <div class="rtools"><span id="rWhere"></span><button id="rToc" type="button">Contents</button><button id="rMode" type="button"></button><button id="rSmall" type="button" aria-label="Smaller">A−</button><button id="rLarge" type="button" aria-label="Larger">A+</button></div>
+  </div>
+</section>
+
+<dialog id="contents" class="sheet" aria-labelledby="cTitle">
+  <h2 id="cTitle">Contents</h2>
+  <ul id="rList"></ul>
+  <div class="row"><button type="button" data-close>Close</button><button id="rRemove" type="button" class="link">Remove book file from this device</button></div>
+</dialog>
+
+<script src="ui.js"></script>
+<script src="reader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
