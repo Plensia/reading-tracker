@@ -61,7 +61,7 @@ function setupForm(b) {
   if (!fileIds.has(b.id)) form.append(btn("Open your PDF or EPUB", () => $("bookFile").click(), "file"), el("p", {}, "It fills in the pages and lets you read right here. Or type them yourself:"));
   form.append(field("total", "How many pages does it have?", b.total || "", 1));
   if (!started) form.append(field("start", "What page are you on already?", b.start, 0));
-  form.append(el("button", { type: "submit", className: "go" }, b.total ? "Save" : "Set sail"));
+  form.append(el("button", { type: "submit", className: "go" }, b.total ? "Save" : "Begin"));
   form.addEventListener("submit", e => {
     e.preventDefault();
     const total = Number(form.elements.total.value);
@@ -77,9 +77,8 @@ function setupForm(b) {
 
 function drawCurrent() {
   const box = $("current"), b = data.books.find(x => x.status === "reading");
-  $("boat").style.left = "0%";
   if (!b) {
-    return box.replaceChildren(el("div", { className: "do" }, el("h2", {}, "The sea is calm. What are you reading next?"),
+    return box.replaceChildren(el("div", { className: "do" }, el("h2", {}, "The sky is clear. What are you reading next?"),
       el("p", {}, el("br"), btn("Choose a book", () => $("nextTitle").scrollIntoView({ behavior: "smooth" }), "go"))));
   }
   const art = cover(b, "h2");
@@ -89,10 +88,9 @@ function drawCurrent() {
   const ribbon = el("i", { className: "ribbon" });
   ribbon.style.height = `${8 + part * 90}%`;
   art.append(ribbon);
-  $("boat").style.left = `${part * 80}%`;
   const end = shift(new Date(), Math.ceil(left / data.goal)).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  const where = el("div", { className: "where" }, el("p", {}, "You're on page"), el("strong", {}, String(page)),
-    el("p", {}, `${plural(left, "page")} to the island. At ${data.goal} a day, you land on ${end}.`));
+  const where = el("div", { className: "where" }, el("p", {}, `${greeting()}. You're on page`), el("strong", {}, String(page)),
+    el("p", {}, `${plural(left, "page")} to go, and each one becomes a light in this sky. At ${data.goal} a day, you finish on ${end}.`));
 
   const act = el("div", { className: "do" });
   const running = timer();
@@ -128,10 +126,10 @@ function tick() {
   const secs = Math.max(0, Math.floor((Date.now() - t.at) / 1000)), part = Math.min(1, secs / (t.mins * 60));
   const left = Math.abs(t.mins * 60 - secs), over = secs >= t.mins * 60;
   $("clock").textContent = `${over ? "+" : ""}${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  $("readText").textContent = over ? "The sun is down and you made it. Keep going if it's getting good." : "Open your book and read until the sun goes down. The time keeps running if you switch apps.";
-  $("dusk").style.opacity = part;
-  $("setting").style.transform = `translateY(${part * 62}dvh)`;
-  $("readBoat").style.left = `${part * 80}%`;
+  $("readText").textContent = over
+    ? (lateStart() ? "The sun is up and you made it. Keep going if it's getting good." : "The stars are out and you made it. Keep going if it's getting good.")
+    : `Open your book and read until ${lateStart() ? "the sun comes up" : "the stars come out"}. The time keeps running if you switch apps.`;
+  readSky.run();
 }
 async function openReading() {
   $("readTitle").textContent = data.books.find(b => b.status === "reading")?.title || "";
@@ -218,8 +216,6 @@ function drawLists() {
 }
 
 function render() {
-  const h = new Date().getHours();
-  document.documentElement.dataset.time = h < 5 || h >= 19 ? "night" : h < 9 ? "dawn" : h < 16 ? "day" : "dusk";
   drawCurrent(); drawStats(); drawLists();
   if (document.activeElement !== $("goal")) $("goal").value = data.goal;
   const on = !!localStorage.getItem(TOKEN_KEY);
@@ -227,9 +223,7 @@ function render() {
 }
 
 function wire() {
-  let d = "M0 24q50-24 100 0";
-  for (let i = 1; i < 24; i++) d += "t100 0";
-  for (const p of document.querySelectorAll(".wave path")) p.setAttribute("d", d + "V200H0z");
+  wireScene();
   for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
   $("addOpen").onclick = () => $("add").showModal();
   $("settingsOpen").onclick = () => $("settings").showModal();
@@ -242,7 +236,7 @@ function wire() {
   };
   wireReader();
   $("hide").onclick = () => $("reading").close();
-  $("reading").addEventListener("close", () => { clearInterval(ticking); lock?.release(); lock = null; });
+  $("reading").addEventListener("close", () => { clearInterval(ticking); lock?.release(); lock = null; heroSky.run(); });
   $("stop").onclick = () => {
     const t = timer();
     $("reading").close();
@@ -258,8 +252,8 @@ function wire() {
     savePage(b, page, f.note.value.trim(), Number(f.minutes.value) || 0);
     lineId = null; drawLine();
     const n = page - before, run = streak(pagesByDay());
-    $("resultBig").textContent = page >= b.total ? "You made it to the island!" : n > 0 ? plural(n, "page") + " closer" : `Page ${page}`;
-    $("resultText").textContent = page >= b.total ? `${b.title} is on your shelf now.` : run > 1 ? `That's ${run} days in a row. See you tomorrow.` : "Your place is saved.";
+    $("resultBig").textContent = page >= b.total ? "You finished it!" : n > 0 ? plural(n, "new light") : `Page ${page}`;
+    $("resultText").textContent = page >= b.total ? `${b.title} is on your shelf, and all its pages are shining in your sky.` : run > 1 ? `That's ${run} days in a row. See you tomorrow.` : "Your place is saved.";
     e.target.hidden = true; $("result").hidden = false;
   });
 }

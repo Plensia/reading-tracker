@@ -334,17 +334,17 @@ function closeReader() {
   for (const n of document.querySelectorAll(".hero, main, footer")) n.inert = false;
   clearInterval(readerTicking);
   lock?.release(); lock = null;
-  hidePick(); render();
+  hidePick(); render(); heroSky.run();
 }
 async function stayAwake() {
   try { lock = await navigator.wakeLock?.request("screen"); } catch { /* the screen may dim */ }
 }
 function readerTick() {
   const t = timer();
-  if (!t) { $("rClock").textContent = ""; return; }
+  if (!t) { $("rClock").textContent = ""; dress($("reader"), coloursAt(nowHour())); return; }
   const s = Math.max(0, Math.floor((Date.now() - t.at) / 1000)), left = t.mins * 60 - s;
   $("rClock").textContent = left > 0 ? `${Math.ceil(left / 60)} min left` : `${Math.floor(s / 60)} min read`;
-  $("rDusk").style.opacity = Math.min(1, s / (t.mins * 60));
+  dress($("reader"), coloursAt(sessionHour()));
 }
 
 async function show(n) {

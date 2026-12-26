@@ -1,6 +1,6 @@
 // Uses the newest files when online and the saved copy when offline.
-const CACHE = "reading-tracker-3";
-const FILES = ["./", "style.css", "ui.js", "reader.js", "app.js", "icon.svg", "boat.svg", "manifest.webmanifest"];
+const CACHE = "reading-tracker-4";
+const FILES = ["./", "style.css", "ui.js", "scene.js", "reader.js", "app.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("reading-tracker-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
