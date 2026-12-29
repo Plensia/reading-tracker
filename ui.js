@@ -75,44 +75,46 @@ function setupForm(b) {
   return form;
 }
 
+let visiting = null; // a finished book whose world you've gone back to
 function drawCurrent() {
   const box = $("current"), b = data.books.find(x => x.status === "reading");
+  if (visiting) {
+    const v = visiting, leave = () => { visiting = null; render(); };
+    return box.replaceChildren(el("p", {}, "You walked all of"), el("h2", {}, v.title), el("div", { className: "row" }, btn(b ? `Back to ${b.title}` : "Leave", leave, "go"),
+      btn("Read it again", () => { visiting = null; reopen(v); }, "link")));
+  }
   if (!b) {
-    return box.replaceChildren(el("div", { className: "do" }, el("h2", {}, "The sky is clear. What are you reading next?"),
+    return box.replaceChildren(el("div", { className: "do" }, el("h2", {}, "What are you reading next?"),
       el("p", {}, el("br"), btn("Choose a book", () => $("nextTitle").scrollIntoView({ behavior: "smooth" }), "go"))));
   }
-  const art = cover(b, "h2");
-  if (!b.total || editing) return box.replaceChildren(art, el("div", { className: "where" }, setupForm(b)));
+  const head = [el("p", {}, `${greeting()}. You're reading`), el("h2", {}, b.title)];
+  if (!b.total || editing) return box.replaceChildren(...head, setupForm(b));
 
-  const page = pageOf(b), part = Math.min(1, page / b.total), left = b.total - page;
-  const ribbon = el("i", { className: "ribbon" });
-  ribbon.style.height = `${8 + part * 90}%`;
-  art.append(ribbon);
+  if (World.has(b)) World.show(b, $("sky"), pageOf(b));
+  const page = pageOf(b), left = b.total - page, bar = el("i"), ahead = World.has(b) && World.next();
+  bar.style.width = `${Math.min(100, page / b.total * 100)}%`;
   const end = shift(new Date(), Math.ceil(left / data.goal)).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-  const where = el("div", { className: "where" }, el("p", {}, `${greeting()}. You're on page`), el("strong", {}, String(page)),
-    el("p", {}, `${plural(left, "page")} to go, and each one becomes a light in this sky. At ${data.goal} a day, you finish on ${end}.`));
-
-  const act = el("div", { className: "do" });
-  const running = timer();
-  if (running) {
-    act.append(btn("Back to your reading session", () => fileIds.has(b.id) ? openReader(b) : openReading(), "go"));
-  } else {
-    const set = el("fieldset", { className: "lengths" }, el("legend", {}, "Minutes"));
-    const saved = Number(localStorage.getItem("reading-tracker-minutes")) || 20;
-    for (const n of [10, 20, 30, 45]) set.append(el("label", {}, el("input", { type: "radio", name: "minutes", value: n, id: `m${n}`, checked: n === saved }), el("span", {}, String(n))));
-    act.append(set, btn("Start reading", () => {
-      const mins = Number(set.querySelector(":checked")?.value) || 20;
-      localStorage.setItem("reading-tracker-minutes", mins);
-      localStorage.setItem(TIMER_KEY, JSON.stringify({ at: Date.now(), mins }));
-      drawCurrent();
+  const saved = Number(localStorage.getItem("reading-tracker-minutes")) || 20, running = timer();
+  const act = el("div", { className: "row" });
+  const go = running ? btn("Back to your book", () => fileIds.has(b.id) ? openReader(b) : openReading(), "go")
+    : btn(`Read for ${saved} minutes`, () => {
+      localStorage.setItem(TIMER_KEY, JSON.stringify({ at: Date.now(), mins: Number(localStorage.getItem("reading-tracker-minutes")) || 20 }));
+      drawCurrent(); reads(true);
       if (fileIds.has(b.id)) openReader(b); else openReading();
-    }, "go"));
+    }, "go");
+  const more = el("details", {}, el("summary", {}, "More"));
+  if (!running) {
+    const set = el("fieldset", { className: "lengths" }, el("legend", {}, "Minutes"));
+    for (const n of [10, 20, 30, 45]) set.append(el("label", {}, el("input", { type: "radio", name: "minutes", value: n, id: `m${n}`, checked: n === saved, onchange: () => { localStorage.setItem("reading-tracker-minutes", n); go.textContent = `Read for ${n} minutes`; } }), el("span", {}, String(n))));
+    more.append(set);
   }
-  const tools = el("div", { className: "tools" }, btn(fileIds.has(b.id) ? "Replace book file" : "Add your PDF or EPUB", () => $("bookFile").click(), "link"), btn("Just log a page", () => openLog(""), "link"));
+  const tools = el("div", { className: "tools" }, btn("Just log a page", () => openLog(""), "link"), btn(fileIds.has(b.id) ? "Replace book file" : "Add your PDF or EPUB", () => $("bookFile").click(), "link"));
   if (sessionsOf(data, b.id).length) tools.append(btn("Undo last entry", () => undo(b), "link"));
   tools.append(btn("Change total", () => { editing = true; render(); }, "link"));
-  act.append(tools);
-  box.replaceChildren(art, where, act);
+  more.append(tools);
+  act.append(go, more);
+  box.replaceChildren(...head, el("p", { className: "at" }, `Page ${page} of ${b.total}`), el("div", { className: "track" }, bar), act,
+    el("p", { className: "soft" }, `${ahead ? `${plural(ahead.pages, "page")} to ${/[!?.]$/.test(ahead.title) ? ahead.title : ahead.title + "."}` : World.has(b) ? "The last stretch." : readToday() ? "Today's scene is yours." : "Read today and a new scene opens."} At ${data.goal} a day, you finish on ${end}.`));
 }
 
 // ---------- reading session ----------
@@ -127,14 +129,15 @@ function tick() {
   const left = Math.abs(t.mins * 60 - secs), over = secs >= t.mins * 60;
   $("clock").textContent = `${over ? "+" : ""}${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   $("readText").textContent = over
-    ? (lateStart() ? "The sun is up and you made it. Keep going if it's getting good." : "The stars are out and you made it. Keep going if it's getting good.")
-    : `Open your book and read until ${lateStart() ? "the sun comes up" : "the stars come out"}. The time keeps running if you switch apps.`;
-  readSky.run();
+    ? "It's in focus, and you made it. Keep going if it's getting good."
+    : "Read, and today's scene comes into focus. The time keeps running if you switch apps.";
+  develop();
 }
 async function openReading() {
   $("readTitle").textContent = data.books.find(b => b.status === "reading")?.title || "";
   tick();
   if (!$("reading").open) $("reading").showModal();
+  wakeAll();
   clearInterval(ticking);
   ticking = setInterval(tick, 1000);
   try { lock = await navigator.wakeLock?.request("screen"); } catch { /* the screen may dim; the time still counts */ }
@@ -207,6 +210,7 @@ function drawLists() {
   $("done").replaceChildren(...(done.length ? done.map(b => {
     const [bg, , ink] = PALETTES[lookOf(b)[0]];
     const spine = btn(b.title, () => {
+      if (World.has(b)) { visiting = b; render(); return scrollTo({ top: 0, behavior: "smooth" }); }
       if (confirm(`${b.title}\nFinished ${b.finished}\n\nTake it off the shelf and read it again?`)) reopen(b);
     });
     spine.style.background = bg; spine.style.color = ink;
@@ -216,7 +220,7 @@ function drawLists() {
 }
 
 function render() {
-  drawCurrent(); drawStats(); drawLists();
+  drawCurrent(); drawStats(); drawLists(); drawAlbum(); paintHero();
   if (document.activeElement !== $("goal")) $("goal").value = data.goal;
   const on = !!localStorage.getItem(TOKEN_KEY);
   $("syncOff").hidden = on; $("syncOn").hidden = !on;
@@ -236,7 +240,7 @@ function wire() {
   };
   wireReader();
   $("hide").onclick = () => $("reading").close();
-  $("reading").addEventListener("close", () => { clearInterval(ticking); lock?.release(); lock = null; heroSky.run(); });
+  $("reading").addEventListener("close", () => { clearInterval(ticking); lock?.release(); lock = null; paintHero(); });
   $("stop").onclick = () => {
     const t = timer();
     $("reading").close();
@@ -246,14 +250,17 @@ function wire() {
     e.preventDefault();
     const f = e.target.elements, b = data.books.find(x => x.status === "reading");
     if (!b) return;
-    const before = pageOf(b), page = Number(f.page.value);
-    localStorage.removeItem(TIMER_KEY);
+    const before = pageOf(b), page = Number(f.page.value), had = readToday();
+    localStorage.removeItem(TIMER_KEY); reads(false);
     closeReader();
     savePage(b, page, f.note.value.trim(), Number(f.minutes.value) || 0);
     lineId = null; drawLine();
     const n = page - before, run = streak(pagesByDay());
-    $("resultBig").textContent = page >= b.total ? "You finished it!" : n > 0 ? plural(n, "new light") : `Page ${page}`;
-    $("resultText").textContent = page >= b.total ? `${b.title} is on your shelf, and all its pages are shining in your sky.` : run > 1 ? `That's ${run} days in a row. See you tomorrow.` : "Your place is saved.";
+    $("resultBig").textContent = page >= b.total ? "You finished it!" : n > 0 ? `${plural(n, "page")} read` : `Page ${page}`;
+    $("resultText").textContent = page >= b.total ? `${b.title} is on your shelf.` : run > 1 ? `That's ${run} days in a row. See you tomorrow.` : "Your place is saved.";
+    const fresh = !had && readToday();
+    $("resultPhoto").hidden = !fresh;
+    if (fresh) { $("resultPhoto").src = todays().src; $("resultText").textContent += ` You opened a new scene: ${todays().title}.`; }
     e.target.hidden = true; $("result").hidden = false;
   });
 }

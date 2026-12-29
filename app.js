@@ -79,6 +79,7 @@ function change(book, props) {
 
 // ---------- actions ----------
 function startBook(b) {
+  visiting = null;
   for (const x of data.books) if (x.status === "reading") change(x, { status: "next" });
   change(b, { status: "reading", finished: "" });
   editing = false;

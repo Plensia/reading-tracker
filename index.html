@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; img-src 'self' blob:; object-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com https://cdnjs.cloudflare.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; img-src 'self' blob: https://images-assets.nasa.gov https://*.wikimedia.org https://cdn.stocksnap.io; media-src 'self' blob: https://upload.wikimedia.org; object-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://api.github.com https://cdnjs.cloudflare.com; base-uri 'none'; form-action 'none'">
+<meta name="darkreader-lock">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#06363f">
 <title>My Reading</title>
@@ -13,14 +14,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="sky" class="scene" aria-hidden="true"></canvas>
+<div id="sky" class="scene" aria-hidden="true"></div>
 <div class="hero">
   <header>
     <h1>My Reading</h1>
-    <div class="row"><button id="play" type="button">Play the day</button><button id="syncStatus" type="button">Sync is off</button></div>
+    <div class="row"><button class="sound" type="button" aria-pressed="false">Sound off</button><button id="play" type="button">Play the day</button><button id="syncStatus" type="button">Sync is off</button></div>
   </header>
   <section id="current" class="current" aria-label="Current book"></section>
-  <div class="land"></div>
+  <aside id="place" aria-live="polite" hidden><h3 id="placeName"></h3><p id="placeText"></p><div id="placeLines"></div></aside>
+  <div class="spot"><button id="backToMe" type="button" hidden>Back to me</button><button id="caption" type="button" class="link"></button></div>
 </div>
 
 <main>
@@ -39,6 +41,12 @@
     <div class="row"><button id="another" type="button">Show another</button><button id="dropLine" class="link" type="button">Remove this line</button></div>
   </section>
 
+  <section class="band photos" aria-labelledby="albumTitle">
+    <h2 id="albumTitle"></h2>
+    <p id="albumText"></p>
+    <ul id="album"></ul>
+  </section>
+
   <section class="band queue" aria-labelledby="nextTitle">
     <div class="split"><h2 id="nextTitle">What's next</h2><button id="addOpen" type="button">Add a book</button></div>
     <ul id="next"></ul>
@@ -54,13 +62,14 @@
 <footer class="band"><button id="settingsOpen" type="button">Settings and sync</button></footer>
 <p id="message" role="status"></p>
 
-<dialog id="reading" class="sky" aria-label="Reading session">
-  <canvas id="readSky" class="scene" aria-hidden="true"></canvas>
+<dialog id="reading" class="sky" data-tone="dark" aria-label="Reading session">
+  <div id="readSky" class="scene" aria-hidden="true"></div>
   <div class="clock">
     <p id="readTitle"></p>
     <strong id="clock" role="timer"></strong>
     <p id="readText"></p>
     <button id="stop" type="button">I'm done reading</button>
+    <button class="sound link" type="button" aria-pressed="false">Sound off</button>
     <button id="hide" class="link" type="button">Hide, keep the time running</button>
   </div>
   <div class="land"></div>
@@ -75,10 +84,22 @@
     <div class="row"><button type="submit">Save</button><button type="button" class="link" data-close>Cancel</button></div>
   </form>
   <div id="result" hidden>
+    <img id="resultPhoto" alt="" hidden>
     <strong id="resultBig"></strong>
     <p id="resultText"></p>
     <button type="button" data-close>Lovely</button>
   </div>
+</dialog>
+
+<dialog id="map" class="sheet" aria-labelledby="mapTitle">
+  <h2 id="mapTitle">Places on the path</h2>
+  <ul id="mapList"></ul>
+  <button type="button" class="link" data-close>Close</button>
+</dialog>
+
+<dialog id="photo" aria-labelledby="photoTitle">
+  <div id="photoBox" class="scene" aria-hidden="true"></div>
+  <div class="about"><h2 id="photoTitle"></h2><p id="photoAbout"></p><p><a id="photoBy" target="_blank" rel="noopener"></a></p><button type="button" data-close>Close</button></div>
 </dialog>
 
 <dialog id="add" class="sheet" aria-labelledby="addTitle">
@@ -96,6 +117,7 @@
     <label>Pages per day <input id="goal" name="goal" type="number" min="1" max="1000" inputmode="numeric" required></label>
     <button type="submit">Save goal</button>
   </form>
+  <label class="check"><input id="motion" type="checkbox"> Moving scenes (uses more data and battery)</label>
   <div id="syncOff">
     <h3>Use it on all your devices</h3>
     <ol>
@@ -124,7 +146,7 @@
   <button id="rKeep" type="button" hidden>Keep this line</button>
   <div class="rbar">
     <div class="rmove"><button id="rPrev" type="button">Previous</button><input id="rSlide" type="range" min="1" value="1" aria-label="Go to page"><button id="rNext" type="button">Next</button></div>
-    <div class="rtools"><span id="rWhere"></span><button id="rToc" type="button">Contents</button><button id="rMode" type="button"></button><button id="rSmall" type="button" aria-label="Smaller">A−</button><button id="rLarge" type="button" aria-label="Larger">A+</button></div>
+    <div class="rtools"><span id="rWhere"></span><button class="sound" type="button" aria-pressed="false">Sound off</button><button id="rToc" type="button">Contents</button><button id="rMode" type="button"></button><button id="rSmall" type="button" aria-label="Smaller">A−</button><button id="rLarge" type="button" aria-label="Larger">A+</button></div>
   </div>
 </section>
 
@@ -135,7 +157,9 @@
 </dialog>
 
 <script src="ui.js"></script>
+<script src="photos.js"></script>
 <script src="scene.js"></script>
+<script src="world.js"></script>
 <script src="reader.js"></script>
 <script src="app.js"></script>
 </body>
